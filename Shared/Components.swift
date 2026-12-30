@@ -58,43 +58,47 @@ struct BloomMark: View {
 
 // MARK: - Breathing flower
 
-/// Monochrome lotus: three layers of petals that open with the breath and turn slowly.
+/// Grey flower built from nested petal outlines, like rings of light. The rings open with the breath
+/// and the whole flower turns very slowly.
 enum BreathFlower {
     /// `spin` scales the slow turning; 0 holds the flower still (Reduce Motion).
     static func draw(context: GraphicsContext, size: CGSize, time: Double, expansion: Double, detail: Bool = true, spin: Double = 1) {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         let maxR = Double(min(size.width, size.height)) * 0.46
         let e = min(max(expansion, 0), 1)
-        let bloom = e * e * (3 - 2 * e) // smoothstep: opening feels organic
+        let bloom = e * e * (3 - 2 * e) // smoothstep: the opening eases in and out
 
-        // Guide ring at full bloom
-        let guide = CGRect(x: Double(center.x) - maxR, y: Double(center.y) - maxR, width: maxR * 2, height: maxR * 2)
-        context.stroke(Path(ellipseIn: guide), with: .color(Color.white.opacity(0.07)), lineWidth: 1)
+        let petalCount = 6
+        let ringCount = detail ? 10 : 6
+        let turn = time * 0.04 * spin
+        let length = maxR * (0.46 + 0.54 * bloom)
+        let width = length * 0.46 * (0.8 + 0.2 * bloom)
 
-        // count, length, width, rotation speed, fill alpha, stroke alpha
-        let layers: [(Int, Double, Double, Double, Double, Double)] = [
-            (12, 1.00, 0.30, 0.05, 0.025, 0.30),
-            (8, 0.74, 0.36, -0.07, 0.040, 0.45),
-            (6, 0.46, 0.42, 0.09, 0.060, 0.65)
-        ]
+        for p in 0..<petalCount {
+            let angle = turn - Double.pi / 2 + Double(p) / Double(petalCount) * 2 * Double.pi
 
-        for (index, layer) in layers.enumerated() {
-            let (count, lengthScale, widthScale, speed, fillAlpha, strokeAlpha) = layer
-            let length = maxR * lengthScale * (0.38 + 0.62 * bloom)
-            let width = length * widthScale * (0.75 + 0.25 * bloom)
-            let rotation = time * speed * spin + Double(index) * (Double.pi / Double(count))
+            // A faint body so each petal reads as one shape.
+            let body = Petal.path(center: center, angle: angle, length: length, width: width)
+            context.fill(body, with: .color(Color.white.opacity(0.025 + 0.035 * bloom)))
 
-            for i in 0..<count {
-                let angle = rotation + Double(i) / Double(count) * 2 * Double.pi
-                let petal = Petal.path(center: center, angle: angle, length: length, width: width)
-                context.fill(petal, with: .color(Color.white.opacity(fillAlpha + 0.04 * bloom)))
-                context.stroke(petal, with: .color(Color.white.opacity(strokeAlpha)), lineWidth: detail ? 1.0 : 0.8)
+            // Nested outlines: the outer one is brightest, the inner ones fade toward the centre.
+            for r in 0..<ringCount {
+                let t = Double(r) / Double(ringCount - 1)   // 0 = outer edge, 1 = innermost ring
+                let scale = 1 - t * 0.86
+                let ring = Petal.path(center: center, angle: angle, length: length * scale, width: width * scale)
+                let alpha = 0.10 + 0.50 * (1 - t) * (0.6 + 0.4 * bloom)
+                context.stroke(
+                    ring,
+                    with: .color(Color.white.opacity(alpha)),
+                    lineWidth: detail ? 1.0 : 0.8
+                )
             }
         }
 
-        let coreR = maxR * (0.07 + 0.04 * bloom)
+        // Quiet centre: a small grey point.
+        let coreR = maxR * (0.06 + 0.02 * bloom)
         let core = CGRect(x: Double(center.x) - coreR, y: Double(center.y) - coreR, width: coreR * 2, height: coreR * 2)
-        context.fill(Path(ellipseIn: core), with: .color(Color.white.opacity(0.85)))
+        context.fill(Path(ellipseIn: core), with: .color(Color.white.opacity(0.7)))
     }
 }
 
@@ -175,6 +179,8 @@ struct Sparkline: View {
     }
 }
 
+// MARK: - Progress and loading
+
 /// Thin ring that fills clockwise from the top to show progress through a set of cycles.
 struct ProgressRing: View {
     let progress: Double
@@ -186,7 +192,7 @@ struct ProgressRing: View {
                 .stroke(Color.white.opacity(0.08), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(Color.white.opacity(0.85), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.spring(response: 0.6, dampingFraction: 0.85), value: progress)
         }
@@ -227,7 +233,9 @@ struct SkeletonBlock: View {
     }
 }
 
-/// Fades and lifts content into place. Used to stagger the reset summary.
+// MARK: - Motion helpers
+
+/// Fades and lifts content into place. Used to stagger screens as they appear.
 struct Reveal: ViewModifier {
     let shown: Bool
     var delay: Double = 0
@@ -250,19 +258,40 @@ extension View {
     }
 }
 
+/// A faint light at the top of the screen that breathes slowly. Still under Reduce Motion.
+struct AmbientGlow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * sin(t * 2 * Double.pi / 9)
+            RadialGradient(
+                colors: [Color.white.opacity(0.045 + 0.025 * pulse), .clear],
+                center: UnitPoint(x: 0.5, y: 0.0),
+                startRadius: 0,
+                endRadius: 460
+            )
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
 /// Small progress dots, the current one stretched.
 struct StepDots: View {
     let current: Int
     let total: Int
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             ForEach(1...total, id: \.self) { i in
                 Capsule()
                     .fill(i <= current ? Color.white : Color.white.opacity(0.15))
-                    .frame(width: i == current ? 16 : 6, height: 6)
+                    .frame(width: i == current ? 18 : 6, height: 6)
             }
         }
+        .animation(Theme.spring, value: current)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Step \(current) of \(total)")
     }

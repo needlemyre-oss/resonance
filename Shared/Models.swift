@@ -96,6 +96,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     case today = "Today"
     case breathe = "Breathe"
     case ground = "Ground"
+    case log = "History"
 
     var id: String { rawValue }
 
@@ -104,6 +105,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .today: return "waveform.path.ecg"
         case .breathe: return "wind"
         case .ground: return "circle.grid.cross"
+        case .log: return "list.bullet.rectangle"
         }
     }
 
@@ -112,6 +114,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .today: return "How your body is doing"
         case .breathe: return "Paced breathing"
         case .ground: return "Come back to the room"
+        case .log: return "Your record, in plain words"
         }
     }
 }

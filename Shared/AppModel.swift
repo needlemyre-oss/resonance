@@ -1,3 +1,4 @@
+
 import SwiftUI
 import Combine
 
@@ -56,6 +57,7 @@ final class AppModel: ObservableObject {
 
     let monitor: HeartMonitor
     let tone: BreathTone
+    let log = HealthLog()
 
     private let defaults = UserDefaults.standard
     private let tickInterval = 0.05
@@ -95,14 +97,9 @@ final class AppModel: ObservableObject {
                 self?.tick()
             }
 
-#if os(watchOS)
-        // The watch has no onboarding screen: start with whatever source was last used.
-        monitor.use(dataSource)
-#else
         if hasOnboarded {
             monitor.use(dataSource)
         }
-#endif
     }
 
     var state: AutonomicState {
@@ -127,6 +124,9 @@ final class AppModel: ObservableObject {
                 resetHeartRates.removeFirst(resetHeartRates.count - 240)
             }
         }
+        if monitor.isFresh {
+            log.recordReading(heartRate: monitor.heartRate, hrv: monitor.hrv, source: monitor.source)
+        }
         evaluateSpike()
     }
 
@@ -136,6 +136,7 @@ final class AppModel: ObservableObject {
 
         if isSpike && !spikeActive {
             spikeActive = true
+            log.recordEvent(kind: .stressSpike, heartRate: monitor.heartRate, hrv: monitor.hrv, source: monitor.source)
             Haptics.shared.warning()
 #if os(watchOS)
             if autoReset {
@@ -203,6 +204,13 @@ final class AppModel: ObservableObject {
     private func completeReset() {
         resetsCompleted += 1
         defaults.set(resetsCompleted, forKey: Keys.resets)
+        log.recordEvent(
+            kind: .resetCompleted,
+            heartRate: monitor.heartRate,
+            startHeartRate: resetStartHeartRate,
+            hrv: monitor.hrv,
+            source: monitor.source
+        )
         Haptics.shared.success()
         withAnimation(.easeInOut(duration: 0.35)) {
             resetStep = .summary

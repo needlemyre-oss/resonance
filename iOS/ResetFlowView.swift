@@ -7,6 +7,7 @@ struct ResetFlowView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
+            AmbientGlow()
 
             VStack(spacing: 0) {
                 topBar
@@ -62,7 +63,7 @@ struct ResetFlowView: View {
         VStack(spacing: 18) {
             VStack(spacing: 6) {
                 Text("Breathe with the flower")
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(display(24))
                     .foregroundStyle(Color.white)
                 Text("Two short breaths in, one long breath out · \(min(model.resetCycles + 1, model.resetCycleTarget)) of \(model.resetCycleTarget)")
                     .font(.system(size: 14))
@@ -108,7 +109,7 @@ struct ResetFlowView: View {
                 .foregroundStyle(Theme.secondary)
 
             Text(GroundingPrompt.full(model.groundStep))
-                .font(.system(size: 32, weight: .semibold))
+                .font(display(32))
                 .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .id(model.groundStep)
@@ -153,7 +154,7 @@ struct ResetSummary: View {
                 .reveal(shown)
 
             Text("You're ready.")
-                .font(.system(size: 34, weight: .semibold))
+                .font(display(34))
                 .foregroundStyle(Color.white)
                 .reveal(shown, delay: 0.08)
 

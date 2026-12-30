@@ -6,6 +6,7 @@ struct MainView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
+            AmbientGlow()
 
             VStack(spacing: 0) {
                 HeaderBar(model: model)
@@ -25,10 +26,12 @@ struct MainView: View {
                     case .today: TodayView(model: model)
                     case .breathe: BreatheView(model: model)
                     case .ground: GroundView(model: model)
+                    case .log: HistoryView(model: model, log: model.log)
                     }
                 }
-                .transition(.opacity)
+                .transition(.opacity.combined(with: .scale(scale: 0.985)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(Theme.spring, value: model.tab)
 
                 TabDock(selection: $model.tab)
                     .padding(.horizontal, Theme.hPad)
@@ -57,11 +60,14 @@ struct HeaderBar: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("Resonance")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(display(18))
                     .foregroundStyle(Color.white)
                 Text(model.tab.subtitle)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.secondary)
+                    .contentTransition(.opacity)
+                    .id(model.tab)
+                    .transition(.opacity)
             }
 
             Spacer()
@@ -162,7 +168,7 @@ struct TabDock: View {
             ForEach(AppTab.allCases) { tab in
                 let isSelected = selection == tab
                 Button {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                    withAnimation(Theme.spring) {
                         selection = tab
                     }
                     Haptics.shared.tap(intensity: 0.5, sharpness: 0.6)

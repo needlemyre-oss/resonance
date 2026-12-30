@@ -7,6 +7,7 @@ struct OnboardingView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
+            AmbientGlow()
 
             VStack(spacing: 0) {
                 TabView(selection: $page) {
@@ -91,7 +92,7 @@ private struct OnboardingPage: View {
             .frame(height: 64, alignment: .leading)
 
             Text(title)
-                .font(.system(size: 32, weight: .semibold))
+                .font(display(32))
                 .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
 

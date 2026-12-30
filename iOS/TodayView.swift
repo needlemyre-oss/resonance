@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TodayView: View {
     @ObservedObject var model: AppModel
+    @State private var appeared = false
 
     var body: some View {
         let state = model.state
@@ -27,7 +28,7 @@ struct TodayView: View {
                     .background((waiting ? Color.white : state.color).opacity(0.14), in: Capsule())
 
                     Text(waiting ? "Waiting for your watch" : state.headline)
-                        .font(.system(size: 26, weight: .semibold))
+                        .font(display(28))
                         .foregroundStyle(Color.white)
 
                     Text(waiting
@@ -44,12 +45,13 @@ struct TodayView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .card(padding: 20)
                 .accessibilityElement(children: .combine)
+                .reveal(appeared)
 
                 // Pre-exam reset
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Pre-exam reset")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(display(18))
                             .foregroundStyle(Color.white)
                         Text("Two minutes: breathe, ground yourself, walk in ready.")
                             .font(.system(size: 14))
@@ -63,6 +65,7 @@ struct TodayView: View {
                     .buttonStyle(.pressable)
                 }
                 .card()
+                .reveal(appeared, delay: 0.06)
 
                 // Metrics
                 HStack(spacing: 12) {
@@ -84,6 +87,7 @@ struct TodayView: View {
                     )
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .reveal(appeared, delay: 0.12)
 
                 // Pulse
                 VStack(alignment: .leading, spacing: 12) {
@@ -100,6 +104,7 @@ struct TodayView: View {
                         .animation(.easeInOut(duration: 0.4), value: waiting)
                 }
                 .card()
+                .reveal(appeared, delay: 0.18)
 
                 // Demo controls
                 if model.dataSource == .demo {
@@ -123,6 +128,7 @@ struct TodayView: View {
                         .buttonStyle(.pressable)
                     }
                     .card()
+                    .reveal(appeared, delay: 0.24)
                 }
 
                 // Stats
@@ -130,10 +136,12 @@ struct TodayView: View {
                     StatTile(title: "Resets done", value: model.resetsCompleted)
                     StatTile(title: "Breaths today", value: model.sessionBreaths)
                 }
+                .reveal(appeared, delay: 0.3)
             }
             .padding(.horizontal, Theme.hPad)
             .padding(.bottom, 8)
         }
+        .onAppear { appeared = true }
     }
 }
 
