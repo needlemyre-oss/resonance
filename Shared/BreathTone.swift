@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import Combine
 import Synchronization
 
 /// Values the UI sets and the audio thread reads. Atomics, so no locks or data races.

@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import Combine
 
 /// A study session on Apple Watch. It runs a "Mind and Body" workout session only to get
 /// heart rate every few seconds (normally the watch samples it every few minutes).
